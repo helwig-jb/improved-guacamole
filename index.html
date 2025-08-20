@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Obras - Presupuestos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-container">
+                <img src="folder/logo_l_T_C.jpeg" alt="Logo">
+                <h1><i class="fas fa-hard-hat"></i> Gestión de Obras</h1>
+            </div>
+            <div class="date" id="current-date">Cargando fecha...</div>
+            <div class="obra-selector">
+                <span><strong>Obra activa:</strong></span>
+                <select id="obra-select">
+                    <option value="">Seleccionar obra...</option>
+                </select>
+                <button onclick="mostrarModalNuevaObra()"><i class="fas fa-plus"></i> Nueva Obra</button>
+                <button onclick="mostrarModalGestionObras()" class="btn-info"><i class="fas fa-list"></i> Gestionar Obras</button>
+            </div>
+            <div class="client-info" id="info-obra">
+                <p>Seleccione una obra para ver los detalles</p>
+            </div>
+        </header>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(0)">Presupuesto</div>
+            <div class="tab" onclick="switchTab(1)">Todas las Obras</div>
+            <div class="tab" onclick="switchTab(2)">Gestor de Capítulos</div>
+        </div>
+        <div class="tab-content active" id="presupuesto-tab">
+            <h2 class="section-title">Detalle del Presupuesto - <span id="nombre-obra-activa">Seleccione una obra</span></h2>
+            <button class="btn-success" onclick="mostrarModalNuevoItem()" style="margin-bottom: 15px;">
+                <i class="fas fa-plus"></i> Agregar Ítem
+            </button>
+            <table id="presupuesto-table">
+                <thead>
+                    <tr>
+                        <th>Ítem</th>
+                        <th>Designación</th>
+                        <th>Unid</th>
+                        <th>Cantidad</th>
+                        <th>P.U.T</th>
+                        <th>P.TOTAL</th>
+                        <th class="action-column">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="items-body">
+                    <tr>
+                        <td colspan="7" style="text-align: center;">Seleccione una obra para ver los items</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="summary">
+                <div class="summary-item">
+                    <span>Total neto mano de obra:</span>
+                    <span id="total-mano-obra">0</span>
+                </div>
+                <div class="summary-item">
+                    <span>Anticipo 40%:</span>
+                    <span id="anticipo">0</span>
+                </div>
+                <div class="summary-item total">
+                    <span>SALDO A COBRAR:</span>
+                    <span id="saldo-cobrar">0</span>
+                </div>
+            </div>
+            <div class="notes">
+                <h3>Notas:</h3>
+                <textarea id="notas-obra" rows="5" style="width: 100%; padding: 8px; margin-top: 8px;" placeholder="Ingrese las condiciones, tiempos, alcances, etc."></textarea>
+            </div>
+            <div class="action-buttons">
+                <button class="btn-secondary btn-print" onclick="imprimirPresupuesto()"><i class="fas fa-print"></i> Imprimir</button>
+                <button class="btn-success" onclick="exportarACSV()"><i class="fas fa-file-csv"></i> Exportar a CSV</button>
+                <button class="btn-info" onclick="guardarPresupuesto()"><i class="fas fa-save"></i> Guardar</button>
+            </div>
+        </div>
+        <div class="tab-content" id="obras-tab">
+            <h2 class="section-title">Todas las Obras</h2>
+            <div class="action-buttons">
+                <button class="btn-info" onclick="mostrarModalNuevaObra()"><i class="fas fa-plus"></i> Nueva Obra</button>
+            </div>
+            <div class="obras-grid" id="obras-grid">
+                <p>No hay obras creadas. Use el botón "Nueva Obra" para comenzar.</p>
+            </div>
+        </div>
+        <div class="tab-content" id="categorias-tab">
+            <h2 class="section-title">Gestor de Capítulos - <span id="nombre-obra-categorias">Seleccione una obra</span></h2>
+            <div class="action-buttons">
+                <button class="btn-info" onclick="mostrarModalNuevaCategoria()"><i class="fas fa-plus"></i> Nuevo Capítulo</button>
+            </div>
+            <div class="categorias-list" id="categorias-list">
+                <p>Seleccione una obra para gestionar sus capítulos</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para nueva obra -->
+    <div class="modal" id="modal-nueva-obra">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nueva Obra</h3>
+                <span class="close" onclick="cerrarModal('modal-nueva-obra')">&times;</span>
+            </div>
+            <form id="form-nueva-obra">
+                <div class="input-group">
+                    <label for="obra-nombre">Nombre de la Obra *</label>
+                    <input type="text" id="obra-nombre" required>
+                </div>
+                <div class="input-group">
+                    <label for="obra-cliente">Cliente *</label>
+                    <input type="text" id="obra-cliente" required>
+                </div>
+                <div class="input-group">
+                    <label for="obra-direccion">Dirección *</label>
+                    <input type="text" id="obra-direccion" required>
+                </div>
+                <div class="input-group">
+                    <label for="obra-descripcion">Descripción</label>
+                    <textarea id="obra-descripcion" rows="3"></textarea>
+                </div>
+                <div class="action-buttons">
+                    <button type="button" class="btn-secondary" onclick="cerrarModal('modal-nueva-obra')">Cancelar</button>
+                    <button type="submit" class="btn-success">Crear Obra</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para gestión de obras -->
+    <div class="modal" id="modal-gestion-obras">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Gestión de Obras</h3>
+                <span class="close" onclick="cerrarModal('modal-gestion-obras')">&times;</span>
+            </div>
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Cliente</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-obras">
+                        <tr><td colspan="3" style="text-align: center;">No hay obras</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="action-buttons" style="margin-top: 15px;">
+                <button class="btn-info" onclick="cerrarModal('modal-gestion-obras'); mostrarModalNuevaObra()">Nueva Obra</button>
+                <button class="btn-secondary" onclick="cerrarModal('modal-gestion-obras')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para nueva categoría -->
+    <div class="modal" id="modal-nueva-categoria">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nuevo Capítulo</h3>
+                <span class="close" onclick="cerrarModal('modal-nueva-categoria')">&times;</span>
+            </div>
+            <form id="form-nueva-categoria">
+                <div class="input-group">
+                    <label for="categoria-nombre">Nombre del Capítulo *</label>
+                    <input type="text" id="categoria-nombre" required>
+                </div>
+                <div class="input-group">
+                    <label for="categoria-codigo">Código del Capítulo (dos dígitos, ej: 01, 02)</label>
+                    <input type="text" id="categoria-codigo" pattern="[0-9]{2}" placeholder="00" required>
+                </div>
+                <div class="action-buttons">
+                    <button type="button" class="btn-secondary" onclick="cerrarModal('modal-nueva-categoria')">Cancelar</button>
+                    <button type="submit" class="btn-success">Crear Capítulo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para editar capítulo -->
+    <div class="modal" id="modal-editar-categoria">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Capítulo</h3>
+                <span class="close" onclick="cerrarModal('modal-editar-categoria')">&times;</span>
+            </div>
+            <form id="form-editar-categoria">
+                <input type="hidden" id="categoria-id-editar">
+                <div class="input-group">
+                    <label for="categoria-nombre-editar">Nombre del Capítulo *</label>
+                    <input type="text" id="categoria-nombre-editar" required>
+                </div>
+                <div class="input-group">
+                    <label for="categoria-codigo-editar">Código del Capítulo (dos dígitos)</label>
+                    <input type="text" id="categoria-codigo-editar" pattern="[0-9]{2}" required>
+                </div>
+                <div class="action-buttons">
+                    <button type="button" class="btn-secondary" onclick="cerrarModal('modal-editar-categoria')">Cancelar</button>
+                    <button type="submit" class="btn-success">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para nuevo ítem -->
+    <div class="modal" id="modal-nuevo-item">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Agregar Nuevo Ítem</h3>
+                <span class="close" onclick="cerrarModal('modal-nuevo-item')">&times;</span>
+            </div>
+            <form id="form-nuevo-item">
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 280px;">
+                        <div class="input-group">
+                            <label for="item-category">Capítulo</label>
+                            <select id="item-category" required>
+                                <option value="">Seleccione un capítulo...</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-code">Código de Item (automático)</label>
+                            <input type="text" id="item-code" readonly required>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-desc">Designación</label>
+                            <textarea id="item-desc" rows="3" placeholder="Descripción del trabajo..." required></textarea>
+                        </div>
+                    </div>
+                    <div style="flex: 1; min-width: 280px;">
+                        <div class="input-group">
+                            <label for="item-unit">Unidad</label>
+                            <select id="item-unit" required>
+                                <option value="unid">unidad (unid)</option>
+                                <option value="gl">global (gl)</option>
+                                <option value="dias">días (dias)</option>
+                                <option value="m2">metro cuadrado (m2)</option>
+                                <option value="m3">metro cúbico (m3)</option>
+                                <option value="ml">metro lineal (ml)</option>
+                                <option value="hh">hora hombre (hh)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-qty">Cantidad</label>
+                            <input type="number" id="item-qty" min="0" step="0.01" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-price">Precio Unitario</label>
+                            <input type="number" id="item-price" min="0" step="0.01" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-total">Total</label>
+                            <input type="text" id="item-total" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button type="button" class="btn-secondary" onclick="cerrarModal('modal-nuevo-item')">Cancelar</button>
+                    <button type="submit" class="btn-success">Agregar Ítem</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para editar ítem -->
+    <div class="modal" id="modal-editar-item">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Ítem</h3>
+                <span class="close" onclick="cerrarModal('modal-editar-item')">&times;</span>
+            </div>
+            <form id="form-editar-item">
+                <input type="hidden" id="item-id-editar">
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 280px;">
+                        <div class="input-group">
+                            <label for="item-category-editar">Capítulo</label>
+                            <select id="item-category-editar" required>
+                                <option value="">Seleccione un capítulo...</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-code-editar">Código</label>
+                            <input type="text" id="item-code-editar" readonly required>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-desc-editar">Designación</label>
+                            <textarea id="item-desc-editar" rows="3" required></textarea>
+                        </div>
+                    </div>
+                    <div style="flex: 1; min-width: 280px;">
+                        <div class="input-group">
+                            <label for="item-unit-editar">Unidad</label>
+                            <select id="item-unit-editar" required>
+                                <option value="unid">unidad (unid)</option>
+                                <option value="gl">global (gl)</option>
+                                <option value="dias">días (dias)</option>
+                                <option value="m2">metro cuadrado (m2)</option>
+                                <option value="m3">metro cúbico (m3)</option>
+                                <option value="ml">metro lineal (ml)</option>
+                                <option value="hh">hora hombre (hh)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-qty-editar">Cantidad</label>
+                            <input type="number" id="item-qty-editar" min="0" step="0.01" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-price-editar">Precio Unitario</label>
+                            <input type="number" id="item-price-editar" min="0" step="0.01" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="item-total-editar">Total</label>
+                            <input type="text" id="item-total-editar" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button type="button" class="btn-secondary" onclick="cerrarModal('modal-editar-item')">Cancelar</button>
+                    <button type="submit" class="btn-success">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
